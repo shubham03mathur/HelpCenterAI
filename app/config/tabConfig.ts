@@ -1,6 +1,7 @@
 import type { tabElement } from "@/app/types/commonTypes";
 import QueryForm from "../components/Form/QueryForm";
-import { customerSection } from "../components/Hero/Hero";
+import { customerSection, workspaceSection } from "../components/Hero/Hero";
+import MailList from "../components/MailBox/MailList";
 
 export const tabConfig: tabElement[] = [
   {
@@ -11,7 +12,8 @@ export const tabConfig: tabElement[] = [
   },
   {
     id: "Workspace",
-    name: "Admin",
-    component: () => null
+    name: "Support workspace",
+    heroElement: workspaceSection,
+    component: MailList
   }
 ];

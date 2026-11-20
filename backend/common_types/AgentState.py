@@ -27,10 +27,15 @@ class ReviewState(BaseModel):
     conversation_id: str
     payload: Dict[str, Any]
 
+class DraftResponse(TypedDict):
+    subject: str
+    body: str
+
 class AgentState(TypedDict):
     sender_email: str
     conversation_id: str
     message: str
+    customer_name: str
 
     email_id: NotRequired[str | None]
 
@@ -42,5 +47,5 @@ class AgentState(TypedDict):
     customer_history: NotRequired[dict | None]  # Raw customer data from CRM
 
     # Generated content
-    draft_response: NotRequired[str | None]
+    draft_response: NotRequired[DraftResponse | None]
     messages: NotRequired[list[HumanMessage | AIMessage | SystemMessage]]

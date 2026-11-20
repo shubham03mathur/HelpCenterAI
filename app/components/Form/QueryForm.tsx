@@ -30,6 +30,24 @@ const QueryForm = () => {
           <TextField
             className="text-foreground"
             isRequired
+            name="name"
+            type="text"
+            validate={(value) => {
+              if (!value) {
+                return "Please enter your full name.";
+              }
+              return null;
+            }}
+          >
+            <Label className="text-foreground">
+              Name
+            </Label>
+            <Input placeholder="Your full name..." />
+            <FieldError />
+          </TextField>
+          <TextField
+            className="text-foreground"
+            isRequired
             name="email"
             type="email"
             validate={(value) => {

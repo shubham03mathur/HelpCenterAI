@@ -5,7 +5,7 @@ from contextlib import asynccontextmanager
 
 from langgraph.types import Command
 from db.connection import Base, engine
-from db.run import create_agent_run, find_agent_run, update_agent_run
+from db.run import create_agent_run, fetch_all_pending_reviews, find_agent_run, update_agent_run
 from common_types.AgentState import AgentRunSchema, AgentState, ConversationState, ReviewState
 from common_types.enums import JobStatus
 
@@ -28,7 +28,6 @@ async def lifespan(app: FastAPI):
 
 app = FastAPI(title="Help Center AI", lifespan=lifespan)
 
-
 @app.get("/")
 async def health():
     return {"status": "OK"}
@@ -48,7 +47,8 @@ async def execute_agent_run(
                 "message": message,
                 "draft_response": None,
                 "sender_email": request.email,
-                "conversation_id": request.conversation_id
+                "conversation_id": request.conversation_id,
+                "customer_name": request.name
             }
 
             result = await w_app.ainvoke(initial_state, config=config)
@@ -77,10 +77,10 @@ async def agent_run(
 ):
     thread_id = conversation_id
     run_id = str(uuid4())
-    message = f"""
-           Customer is enquiring about topic: {cx_message.topic}\n
-           concern: { cx_message.concern }
-        """
+    message = (
+        f"Customer topic: {cx_message.topic.strip()}\n"
+        f"Customer concern: {cx_message.concern.strip()}"
+    )
     schema: AgentRunSchema = {
         "message": message,
         "run_id": run_id,
@@ -107,11 +107,8 @@ async def agent_run(
 async def resume(request: ReviewState):
     
     thread_id = str(request.conversation_id).strip()
-    print("🚀 ~ resume ~ thread_id:", thread_id)
     draft_response = request.payload.get('draft_response','')
-    print("🚀 ~ resume ~ draft_response:", draft_response)
-    decision = request.payload.get('decision','')
-    print("🚀 ~ resume ~ decision:", decision)
+    decision = request.payload.get('approved','')
 
     job = await find_agent_run(thread_id)
 
@@ -123,7 +120,7 @@ async def resume(request: ReviewState):
             )
 
         draft_response = request.payload.get('draft_response', '')
-        decision = request.payload.get('decision', '')
+        decision = request.payload.get('approved', '')
 
         config: RunnableConfig = {
             "configurable": {
@@ -132,8 +129,8 @@ async def resume(request: ReviewState):
         }
         
         resume_value = {
-            "decision": decision,
-            "edited_draft": draft_response,
+            "approved": decision,
+            "edited_response": draft_response,
         }
 
         # Always pass thread_id (your primary key), not job.run_id
@@ -168,9 +165,10 @@ async def resume(request: ReviewState):
                     job.run_id,
                     status=JobStatus.COMPLETED,
                     result={
-                        "final_response": result.get("draft_response"),
+                        "edited_response": result.get("draft_response"),
                         "sender_email": result.get("sender_email"),
-                        "decision": decision,
+                        "customer_name": result.get('customer_name', ''),
+                        "approved": decision,
                     }
                 )
 
@@ -183,6 +181,12 @@ async def resume(request: ReviewState):
     except HTTPException:
         raise
     except Exception as e:
-        print(f"Resume failed for {thread_id}: {e}")
         await update_agent_run(job.run_id, status=JobStatus.FAILED, error=str(e))
         raise HTTPException(status_code=500, detail=str(e))
+
+@app.get('/agent-runs/review')
+async def get_pending_reviews():
+    """ Fetch all job runs pending for Human review"""
+    rows = await fetch_all_pending_reviews()
+    
+    return [dict(row) for row in rows]

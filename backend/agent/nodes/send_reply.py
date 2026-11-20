@@ -6,5 +6,9 @@ from langsmith import traceable
 def send_reply(state: AgentState) -> dict:
     """Send the email response"""
     # Integrate with email service
-    print(f"Sending reply: {state['draft_response'][:100]}...")
+    draft = state["draft_response"]
+    if not draft:
+        return {}
+
+    print(f"Sending reply with subject {draft['subject']!r}: {draft['body'][:100]}...")
     return {}

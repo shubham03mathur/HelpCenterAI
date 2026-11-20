@@ -10,6 +10,7 @@ export const handleQueryFormAction = async (
     const email = formData.get("email");
     const topic = formData.get("help");
     const concern = formData.get("details");
+    const name = formData.get('name');
 
     const conversation_id = randomUUID();
 
@@ -18,7 +19,7 @@ export const handleQueryFormAction = async (
       topic,
       concern,
       email,
-      name: "Shubham",
+      name
     };
 
     const signal = AbortSignal.timeout(timeout * 1000);
