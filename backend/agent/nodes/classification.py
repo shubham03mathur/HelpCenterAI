@@ -85,8 +85,8 @@ def email_classification(state: AgentState) -> Command[Literal["human_review", "
         ]).model_dump(),
     )
 
-    # if classification['intent'] == 'billing' or classification["urgency"] == 'critical':
-    #     goto = 'human_review'
+    if classification['intent'] == 'billing' or classification["urgency"] == 'critical':
+        goto = 'human_review'
     if classification['intent'] in ['question', 'feature']:
         goto = "search_documentation"
     else:

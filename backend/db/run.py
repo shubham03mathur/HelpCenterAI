@@ -55,3 +55,10 @@ async def find_agent_run(
         clean_thread_id = str(thread_id).strip()
         db_result = await session.execute(select(JobTracking).where(JobTracking.thread_id == clean_thread_id))
         return db_result.scalar_one()
+
+async def fetch_all_pending_reviews():
+    async with async_session() as session:
+        from sqlalchemy import select
+        stmt = select(JobTracking).where(JobTracking.status == JobStatus.PENDING_REVIEW)
+        results = await session.execute(stmt)
+        return results.mappings().all()

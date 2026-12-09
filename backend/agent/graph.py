@@ -1,4 +1,3 @@
-from langgraph.checkpoint.memory import MemorySaver
 from langgraph.graph import StateGraph
 from langgraph.graph import START, END
 
@@ -18,5 +17,3 @@ workflow.add_edge(START, "read_email")
 workflow.add_edge("read_email", "email_classification")
 workflow.add_edge('send_reply', END)
 
-# memory = MemorySaver()
-# workflow_app = workflow.compile(checkpointer=memory)
